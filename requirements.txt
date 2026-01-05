@@ -1,0 +1,10 @@
+# Python dependencies for Asana seed data generation
+# Core
+python-dateutil>=2.8.2
+
+# Optional: For enhanced LLM content generation
+# openai>=1.0.0
+
+# Development/Testing
+# pytest>=7.0.0
+# pytest-cov>=4.0.0
