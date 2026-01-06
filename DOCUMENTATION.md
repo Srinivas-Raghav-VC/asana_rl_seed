@@ -8,7 +8,7 @@ Our schema models a B2B SaaS company's Asana workspace with 7,500 employees. Bel
 
 #### Core Organizational Entities
 
-**Table: organizations**
+#### Table: organizations
 | Column | Data Type | Description |
 |--------|-----------|-------------|
 | organization_id | TEXT (PK) | UUID, Asana GID format |
@@ -18,7 +18,7 @@ Our schema models a B2B SaaS company's Asana workspace with 7,500 employees. Bel
 | created_at | TIMESTAMP | Organization creation time |
 | updated_at | TIMESTAMP | Last modification time |
 
-**Table: teams**
+#### Table: teams
 | Column | Data Type | Description |
 |--------|-----------|-------------|
 | team_id | TEXT (PK) | UUID |
@@ -30,7 +30,7 @@ Our schema models a B2B SaaS company's Asana workspace with 7,500 employees. Bel
 | created_at | TIMESTAMP | |
 | updated_at | TIMESTAMP | |
 
-**Table: users**
+#### Table: users
 | Column | Data Type | Description |
 |--------|-----------|-------------|
 | user_id | TEXT (PK) | UUID |
@@ -47,7 +47,7 @@ Our schema models a B2B SaaS company's Asana workspace with 7,500 employees. Bel
 | updated_at | TIMESTAMP | |
 | last_active_at | TIMESTAMP | Recent activity |
 
-**Table: team_memberships**
+#### Table: team_memberships
 | Column | Data Type | Description |
 |--------|-----------|-------------|
 | membership_id | TEXT (PK) | UUID |
@@ -59,7 +59,7 @@ Our schema models a B2B SaaS company's Asana workspace with 7,500 employees. Bel
 
 #### Project Management Entities
 
-**Table: projects**
+#### Table: projects
 | Column | Data Type | Description |
 |--------|-----------|-------------|
 | project_id | TEXT (PK) | UUID |
@@ -79,7 +79,7 @@ Our schema models a B2B SaaS company's Asana workspace with 7,500 employees. Bel
 | updated_at | TIMESTAMP | |
 | archived_at | TIMESTAMP | |
 
-**Table: sections**
+#### Table: sections
 | Column | Data Type | Description |
 |--------|-----------|-------------|
 | section_id | TEXT (PK) | UUID |
@@ -223,67 +223,266 @@ Our schema models a B2B SaaS company's Asana workspace with 7,500 employees. Bel
 | tagged_by_id | TEXT (FK) | |
 
 ### 2. Entity-Relationship Diagram
+```mermaid
+erDiagram
+    %% Core Organization Tables
+    organizations {
+        string organization_id PK
+        string name
+        boolean is_organization
+        string email_domain
+        timestamp created_at
+        timestamp updated_at
+    }
 
-```
-┌─────────────────┐       ┌──────────────────┐       ┌─────────────────┐
-│  organizations  │──────▶│      teams       │◀──────│      users      │
-│  (1 per company)│       │  (68 teams)      │       │ (7,500 users)   │
-└─────────────────┘       └──────────────────┘       └─────────────────┘
-        │                         │                         │
-        │                         │                         │
-        │              ┌──────────┴──────────┐              │
-        │              │  team_memberships   │◀─────────────┤
-        │              │ (47,880 records)    │              │
-        │              └─────────────────────┘              │
-        │                         │                         │
-        │                         ▼                         │
-        │              ┌──────────────────┐                 │
-        └─────────────▶│    projects      │◀────────────────
-                       │   (200 projects) │
-                       └──────────────────┘
-                                │
-                 ┌──────────────┴──────────────┐
-                 │                             │
-                 ▼                             ▼
-         ┌─────────────┐              ┌─────────────────┐
-         │   sections  │              │   tasks         │
-         │ (3 per proj)│              │  (17,652 tasks) │
-         └─────────────┘              └─────────────────┘
-                                               │
-                    ┌──────────────────────────┼──────────────────────────┐
-                    │                          │                          │
-                    ▼                          ▼                          ▼
-         ┌─────────────────┐       ┌─────────────────┐       ┌─────────────────┐
-         │   subtasks      │       │    comments     │       │   task_stories  │
-         │   (9,151)       │       │   (28,357)      │       │   (8,501)       │
-         └─────────────────┘       └─────────────────┘       └─────────────────┘
-                    │                          │
-                    │                          │
-                    ▼                          ▼
-         ┌─────────────────┐       ┌─────────────────┐
-         │ task_dependencies│       │    task_tags    │
-         │                 │       │   (10,274)      │
-         └─────────────────┘       └─────────────────┘
-                                               │
-                                               ▼
-                                    ┌─────────────────┐
-                                    │      tags       │
-                                    │   (21 tags)     │
-                                    └─────────────────┘
+    teams {
+        string team_id PK
+        string organization_id FK
+        string name
+        text description
+        string team_type
+        string visibility
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Custom Fields System (project-scoped):
-┌───────────────────────────────┐       ┌───────────────────────────────┐
-│ custom_field_definitions      │◀──────│ project_custom_fields         │
-│ (10 global fields)            │       │ (3-6 per project)             │
-└───────────────────────────────┘       └───────────────────────────────┘
-                                               │
-                    ┌──────────────────────────┘
-                    ▼
-         ┌───────────────────────────────┐       ┌───────────────────────────────┐
-         │ custom_field_values           │       │ custom_field_enum_options    │
-         │ (task-level assignments)      │       │ (enum choices)               │
-         └───────────────────────────────┘       └───────────────────────────────┘
+    users {
+        string user_id PK
+        string organization_id FK
+        string email
+        string first_name
+        string last_name
+        string job_title
+        string department
+        string seniority_level
+        boolean is_active
+        string timezone
+        timestamp created_at
+        timestamp updated_at
+        timestamp last_active_at
+    }
+
+    team_memberships {
+        string membership_id PK
+        string team_id FK
+        string user_id FK
+        string role
+        boolean is_team_lead
+        timestamp joined_at
+    }
+
+    %% Project Management Tables
+    projects {
+        string project_id PK
+        string organization_id FK
+        string team_id FK
+        string name
+        text description
+        string color
+        string icon
+        string project_type
+        string status
+        string privacy
+        string owner_id FK
+        date start_date
+        date due_date
+        timestamp created_at
+        timestamp updated_at
+        timestamp archived_at
+    }
+
+    sections {
+        string section_id PK
+        string project_id FK
+        string name
+        integer position
+        timestamp created_at
+    }
+
+    %% Task Tables
+    tasks {
+        string task_id PK
+        string project_id FK
+        string section_id FK
+        string parent_task_id FK
+        string name
+        text description
+        string assignee_id FK
+        string created_by_id FK
+        string task_type
+        string priority
+        date due_date
+        date start_date
+        boolean completed
+        timestamp completed_at
+        string completed_by_id FK
+        boolean is_blocked
+        boolean is_blocking
+        integer num_likes
+        integer num_subtasks
+        float estimated_hours
+        float actual_hours
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% Collaboration Tables
+    comments {
+        string comment_id PK
+        string task_id FK
+        string author_id FK
+        text content
+        string comment_type
+        boolean is_edited
+        boolean is_pinned
+        integer num_likes
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    task_stories {
+        string story_id PK
+        string task_id FK
+        string actor_id FK
+        string story_type
+        text old_value
+        text new_value
+        timestamp created_at
+    }
+
+    task_dependencies {
+        string dependency_id PK
+        string dependent_task_id FK
+        string blocking_task_id FK
+        timestamp created_at
+    }
+
+    task_followers {
+        string follower_id PK
+        string task_id FK
+        string user_id FK
+        timestamp followed_at
+    }
+
+    attachments {
+        string attachment_id PK
+        string task_id FK
+        string name
+        string file_type
+        integer file_size
+        string download_url
+        string uploaded_by_id FK
+        timestamp created_at
+    }
+
+    project_members {
+        string project_member_id PK
+        string project_id FK
+        string user_id FK
+        string role
+        timestamp added_at
+    }
+
+    %% Tagging System
+    tags {
+        string tag_id PK
+        string organization_id FK
+        string name
+        string color
+        timestamp created_at
+    }
+
+    task_tags {
+        string task_tag_id PK
+        string task_id FK
+        string tag_id FK
+        timestamp created_at
+    }
+
+    %% Custom Fields System
+    custom_field_definitions {
+        string custom_field_id PK
+        string organization_id FK
+        string name
+        string field_type
+        string description
+        boolean is_required
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    custom_field_enum_options {
+        string enum_option_id PK
+        string custom_field_id FK
+        string name
+        string color
+        integer position
+        timestamp created_at
+    }
+
+    project_custom_fields {
+        string project_cf_id PK
+        string project_id FK
+        string custom_field_id FK
+        timestamp created_at
+    }
+
+    custom_field_values {
+        string value_id PK
+        string task_id FK
+        string custom_field_id FK
+        text text_value
+        float number_value
+        string enum_value_id FK
+        date date_value
+        text people_value
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% Relationships
+    organizations ||--o{ teams : "has"
+    organizations ||--o{ users : "has"
+    organizations ||--o{ projects : "has"
+    organizations ||--o{ tags : "has"
+
+    teams ||--o{ team_memberships : "has"
+    users ||--o{ team_memberships : "member_of"
+
+    teams ||--o{ projects : "owns"
+    users ||--o{ projects : "owns"
+
+    projects ||--o{ sections : "contains"
+    projects ||--o{ project_members : "has"
+    projects ||--o{ project_custom_fields : "uses"
+
+    sections ||--o{ tasks : "contains"
+
+    tasks ||--o{ tasks : "has_subtasks"
+    tasks ||--o{ task_dependencies : "depends_on"
+    tasks ||--o{ task_dependencies : "blocked_by"
+    tasks ||--o{ task_tags : "tagged_with"
+    tasks ||--o{ comments : "has"
+    tasks ||--o{ task_stories : "has"
+    tasks ||--o{ task_followers : "followed_by"
+    tasks ||--o{ attachments : "has"
+    tasks ||--o{ custom_field_values : "has"
+
+    users ||--o{ tasks : "assigned"
+    users ||--o{ comments : "authored"
+    users ||--o{ attachments : "uploaded"
+
+    tags ||--o{ task_tags : "assigned_to"
+
+    custom_field_definitions ||--o{ custom_field_enum_options : "has"
+    custom_field_definitions ||--o{ project_custom_fields : "defined_in"
+    custom_field_definitions ||--o{ custom_field_values : "valued_in"
+
+    project_custom_fields ||--o{ custom_field_values : "provides"
+}
 ```
+
+
 
 ### 3. Design Decisions
 
@@ -461,7 +660,7 @@ This allows:
 #### Job Titles
 - **Source**: LinkedIn data, tech industry surveys
 - **Method**: Per-department title libraries with seniority weighting
-- **Example**: 
+- **Example**:
   - Engineering: Software Engineer → Senior → Staff → Principal → Manager → Director → VP
   - Sales: SDR → AE → Senior AE → Manager → Director → VP
 
@@ -740,4 +939,3 @@ The following credible sources were consulted for data distribution decisions:
 - **Our Usage**: Department percentages (Engineering 35%, Sales 15%, Marketing 10%, etc.)
 
 ---
-
