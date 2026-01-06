@@ -65,7 +65,12 @@ class AsanaDataGenerator:
             self._generate_tasks(projects, sections, users, team_memberships, tags)
         )
 
-        # Step 10: Insert all data with batch operations
+        # Step 10: Generate custom field values for tasks
+        custom_field_values = self._generate_custom_field_values(
+            tasks, custom_field_defs, project_cf_links
+        )
+
+        # Step 11: Insert all data with batch operations
         self._insert_all_data(
             teams,
             users,
@@ -81,9 +86,10 @@ class AsanaDataGenerator:
             task_dependencies,
             comments,
             task_stories,
+            custom_field_values,
         )
 
-        # Step 11: Generate project members
+        # Step 12: Generate project members
         project_members = self._generate_project_members(projects, users)
         self._insert_project_members(project_members)
 
@@ -303,6 +309,92 @@ class AsanaDataGenerator:
         logger.info(f"Generated {len(project_members)} project memberships")
         return project_members
 
+    def _generate_custom_field_values(
+        self, tasks: list, custom_field_defs: list, project_cf_links: list
+    ) -> list:
+        """Generate custom field values for tasks."""
+        import random
+        from src.utils import generate_uuid
+
+        # Build mapping: project_id -> list of custom_field_ids
+        project_cf_map = {}
+        for link in project_cf_links:
+            proj_id = link["project_id"]
+            if proj_id not in project_cf_map:
+                project_cf_map[proj_id] = []
+            project_cf_map[proj_id].append(link["custom_field_id"])
+
+        # Build mapping: custom_field_id -> field_type
+        cf_type_map = {
+            cf["custom_field_id"]: cf["field_type"] for cf in custom_field_defs
+        }
+
+        # Build mapping: task_id -> project_id
+        task_project_map = {t["task_id"]: t["project_id"] for t in tasks}
+
+        # Generate values for each task
+        values = []
+        now = datetime.now().isoformat()
+
+        for task in tasks:
+            task_id = task["task_id"]
+            project_id = task_project_map.get(task_id)
+
+            if project_id and project_id in project_cf_map:
+                cf_ids = project_cf_map[project_id]
+
+                # 70% of tasks have custom field values populated
+                if random.random() < 0.7:
+                    for cf_id in cf_ids:
+                        field_type = cf_type_map.get(cf_id, "text")
+                        value = self._generate_cf_value(field_type)
+                        values.append(
+                            {
+                                "value_id": generate_uuid(),
+                                "task_id": task_id,
+                                "custom_field_id": cf_id,
+                                "text_value": value["text"],
+                                "number_value": value["number"],
+                                "enum_value_id": value["enum"],
+                                "date_value": value["date"],
+                                "people_value": value["people"],
+                                "created_at": now,
+                                "updated_at": now,
+                            }
+                        )
+
+        logger.info(f"Generated {len(values)} custom field values")
+        return values
+
+    def _generate_cf_value(self, field_type: str) -> dict:
+        """Generate a value for a specific field type."""
+        import random
+        from datetime import datetime, timedelta
+
+        result = {
+            "text": None,
+            "number": None,
+            "enum": None,
+            "date": None,
+            "people": None,
+        }
+
+        if field_type == "text":
+            texts = ["Sprint 42", "Q1 Release", "Bug Bash", "Tech Debt", "RFC"]
+            result["text"] = random.choice(texts)
+        elif field_type == "number":
+            result["number"] = random.choice([1, 2, 3, 5, 8, 13, 21])
+        elif field_type == "enum":
+            # Return placeholder - would need enum options mapping
+            result["enum"] = None
+        elif field_type == "date":
+            days = random.randint(-30, 30)
+            result["date"] = (datetime.now() + timedelta(days=days)).date().isoformat()
+        elif field_type == "people":
+            result["people"] = None  # Would be JSON array of user_ids
+
+        return result
+
     def _insert_all_data(
         self,
         teams: list,
@@ -319,6 +411,7 @@ class AsanaDataGenerator:
         task_dependencies: list,
         comments: list,
         task_stories: list,
+        custom_field_values: list = None,
     ):
         """Insert all generated data using batch operations for performance."""
 
@@ -599,6 +692,32 @@ class AsanaDataGenerator:
                 story_data,
             )
 
+        # Insert custom field values
+        if custom_field_values:
+            logger.info("Inserting custom field values...")
+            cfv_data = [
+                (
+                    v["value_id"],
+                    v["task_id"],
+                    v["custom_field_id"],
+                    v["text_value"],
+                    v["number_value"],
+                    v["enum_value_id"],
+                    v["date_value"],
+                    v["people_value"],
+                    v["created_at"],
+                    v["updated_at"],
+                )
+                for v in custom_field_values
+            ]
+            self.db.executemany(
+                """INSERT INTO custom_field_values
+                   (value_id, task_id, custom_field_id, text_value, number_value,
+                    enum_value_id, date_value, people_value, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                cfv_data,
+            )
+
         logger.info("Data insertion complete!")
 
     def _insert_project_members(self, project_members: list):
@@ -636,6 +755,7 @@ class AsanaDataGenerator:
             "tags",
             "task_tags",
             "custom_field_definitions",
+            "custom_field_values",
             "task_stories",
         ]
 

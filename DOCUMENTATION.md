@@ -327,6 +327,60 @@ This allows:
 
 ---
 
+### Table-by-Table Methodology Summary
+
+#### Table: tasks
+| Column | Data Type | Source Strategy | Methodology & Justification |
+|--------|-----------|-----------------|----------------------------|
+| task_id | TEXT (PK) | Generated | UUIDv4 generation to simulate Asana's GID format |
+| name | TEXT | Template + Random | Pattern-based: "[Component] - [Action] - [Detail]" or "Fix: [Bug]" |
+| description | TEXT | Template + Random | 20% empty, 50% short (1-3 sentences), 30% detailed with checklists |
+| assignee_id | TEXT (FK) | Derived | 85% assigned (weighted by team), 15% unassigned |
+| due_date | DATE | Synthetic | 25% within 1 week, 40% within 1 month, 10% none, 5% overdue |
+| completed | BOOLEAN | Synthetic | 78% for sprint projects, 65% bug tracking, 45% ongoing |
+| completed_at | TIMESTAMP | Derived | Log-normal distribution (mean=72hrs, sigma=0.6) |
+| created_at | TIMESTAMP | Synthetic | Mon-Wed weighted (18%, 19%, 18%), follows 6-month history |
+| priority | TEXT | Weighted Random | 25% low, 45% medium, 20% high, 10% urgent |
+
+#### Table: users
+| Column | Data Type | Source Strategy | Methodology & Justification |
+|--------|-----------|-----------------|----------------------------|
+| user_id | TEXT (PK) | Generated | UUIDv4 |
+| first_name | TEXT | Census Data | US Census weighted surnames (realistic ethnic/gender distribution) |
+| last_name | Text | Census Data | US Census weighted names |
+| email | Text | Derived | first.last@company.com pattern with collision handling |
+| department | Text | Weighted Random | Engineering 35%, Sales 15%, Marketing 10%, etc. |
+| seniority_level | Text | Weighted Random | Based on tech industry: 3% intern, 20% junior, 35% mid, 25% senior, etc. |
+| job_title | Text | Template Library | Department-specific titles with seniority matching |
+| timezone | Text | Weighted Random | 35% PT, 20% ET, 20% CT, 20% MT, 5% other (remote work distribution) |
+
+#### Table: projects
+| Column | Data Type | Source Strategy | Methodology & Justification |
+|--------|-----------|-----------------|----------------------------|
+| project_id | TEXT (PK) | Generated | UUIDv4 |
+| name | Text | Template | "[Sprint/Component] - [Action]" or department-specific patterns |
+| status | Text | Weighted Random | 85% active, 5% on_hold, 5% archived, 5% completed |
+| project_type | Text | Derived from team | Engineering: 60% sprint, 30% kanban, 10% timeline |
+| team_id | TEXT (FK) | Derived | Assigned based on department |
+
+#### Table: teams
+| Column | Data Type | Source Strategy | Methodology & Justification |
+|--------|-----------|-----------------|----------------------------|
+| team_id | TEXT (PK) | Generated | UUIDv4 |
+| name | Text | Template Library | Department-specific team names (e.g., "Platform Engineering") |
+| team_type | Text | Fixed | Matches department (engineering, sales, marketing, etc.) |
+| visibility | Text | Weighted Random | 70% public, 25% private, 5% secret |
+
+#### Table: comments
+| Column | Data Type | Source Strategy | Methodology & Justification |
+|--------|-----------|-----------------|----------------------------|
+| comment_id | TEXT (PK) | Generated | UUIDv4 |
+| content | Text | Template Library | Workplace-appropriate messages (status updates, questions, feedback) |
+| num_likes | Integer | Random | 0-3 realistic engagement |
+| is_edited | Boolean | Weighted Random | 10% edited (realistic collaboration) |
+
+---
+
 ## Section B: Seed Data Methodology
 
 ### 1. Data Sources
