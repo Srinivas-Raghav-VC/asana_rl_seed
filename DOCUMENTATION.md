@@ -379,7 +379,69 @@ This allows:
 | num_likes | Integer | Random | 0-3 realistic engagement |
 | is_edited | Boolean | Weighted Random | 10% edited (realistic collaboration) |
 
+
+#### Table: project_members
+| Column | Data Type | Description |
+|--------|-----------|-------------|
+| project_member_id | TEXT (PK) | UUID |
+| project_id | TEXT (FK) | References projects |
+| user_id | TEXT (FK) | References users |
+| role | TEXT | editor, viewer, admin |
+| added_at | TIMESTAMP | |
+
+#### Table: task_followers
+| Column | Data Type | Description |
+|--------|-----------|-------------|
+| follower_id | TEXT (PK) | UUID |
+| task_id | TEXT (FK) | References tasks |
+| user_id | TEXT (FK) | References users |
+| followed_at | TIMESTAMP | |
+
+#### Table: attachments
+| Column | Data Type | Description |
+|--------|-----------|-------------|
+| attachment_id | TEXT (PK) | UUID |
+| task_id | TEXT (FK) | References tasks |
+| name | TEXT NOT NULL | Filename |
+| file_type | TEXT | MIME type |
+| file_size | INTEGER | Bytes |
+| download_url | TEXT | Simulated URL |
+| uploaded_by_id | TEXT (FK) | References users |
+| created_at | TIMESTAMP | |
+
 ---
+
+---
+
+
+#### Table: project_members
+| Column | Data Type | Description |
+|--------|-----------|-------------|
+| project_member_id | TEXT (PK) | UUID |
+| project_id | TEXT (FK) | References projects |
+| user_id | TEXT (FK) | References users |
+| role | TEXT | editor, viewer, admin |
+| added_at | TIMESTAMP | |
+
+#### Table: task_followers
+| Column | Data Type | Description |
+|--------|-----------|-------------|
+| follower_id | TEXT (PK) | UUID |
+| task_id | TEXT (FK) | References tasks |
+| user_id | TEXT (FK) | References users |
+| followed_at | TIMESTAMP | |
+
+#### Table: attachments
+| Column | Data Type | Description |
+|--------|-----------|-------------|
+| attachment_id | TEXT (PK) | UUID |
+| task_id | TEXT (FK) | References tasks |
+| name | TEXT NOT NULL | Filename |
+| file_type | TEXT | MIME type |
+| file_size | INTEGER | Bytes |
+| download_url | TEXT | Simulated URL |
+| uploaded_by_id | TEXT (FK) | References users |
+| created_at | TIMESTAMP | |
 
 ## Section B: Seed Data Methodology
 
