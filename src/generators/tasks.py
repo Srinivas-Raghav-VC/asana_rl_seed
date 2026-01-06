@@ -20,6 +20,9 @@ from src.utils import (
     choose_from_distribution,
 )
 
+# TODO: Could add more task patterns for non-engineering departments
+# Currently using engineering patterns as fallback for all departments
+
 
 class TaskGenerator:
     """Generates realistic task data for Asana projects."""

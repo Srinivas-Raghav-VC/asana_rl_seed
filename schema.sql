@@ -314,68 +314,15 @@ CREATE TABLE task_tags (
 -- Organization lookups
 CREATE INDEX idx_teams_org ON teams(organization_id);
 CREATE INDEX idx_users_org ON users(organization_id);
-CREATE INDEX idx_projects_org ON projects(organization_id);
 
 -- Team lookups
 CREATE INDEX idx_team_memberships_team ON team_memberships(team_id);
-CREATE INDEX idx_team_memberships_user ON team_memberships(user_id);
 CREATE INDEX idx_projects_team ON projects(team_id);
 
--- Task lookups (critical for performance)
+-- Task lookups (important for common queries)
 CREATE INDEX idx_tasks_project ON tasks(project_id);
-CREATE INDEX idx_tasks_section ON tasks(section_id);
 CREATE INDEX idx_tasks_assignee ON tasks(assignee_id);
-CREATE INDEX idx_tasks_parent ON tasks(parent_task_id);
 CREATE INDEX idx_tasks_completed ON tasks(completed);
-CREATE INDEX idx_tasks_due_date ON tasks(due_date);
-CREATE INDEX idx_tasks_created_at ON tasks(created_at);
 
--- Comments and activity
+-- Comments
 CREATE INDEX idx_comments_task ON comments(task_id);
-CREATE INDEX idx_comments_author ON comments(author_id);
-CREATE INDEX idx_task_stories_task ON task_stories(task_id);
-
--- Custom fields
-CREATE INDEX idx_custom_field_values_task ON custom_field_values(task_id);
-CREATE INDEX idx_custom_field_values_field ON custom_field_values(custom_field_id);
-
--- Tags
-CREATE INDEX idx_task_tags_task ON task_tags(task_id);
-CREATE INDEX idx_task_tags_tag ON task_tags(tag_id);
-
--- ============================================================================
--- VIEWS FOR COMMON QUERIES
--- ============================================================================
-
--- Active tasks with full context
-CREATE VIEW v_tasks_full AS
-SELECT 
-    t.*,
-    p.name as project_name,
-    p.project_type,
-    s.name as section_name,
-    u_assignee.first_name || ' ' || u_assignee.last_name as assignee_name,
-    u_creator.first_name || ' ' || u_creator.last_name as creator_name,
-    tm.name as team_name
-FROM tasks t
-LEFT JOIN projects p ON t.project_id = p.project_id
-LEFT JOIN sections s ON t.section_id = s.section_id
-LEFT JOIN users u_assignee ON t.assignee_id = u_assignee.user_id
-LEFT JOIN users u_creator ON t.created_by_id = u_creator.user_id
-LEFT JOIN teams tm ON p.team_id = tm.team_id;
-
--- Team workload summary
-CREATE VIEW v_team_workload AS
-SELECT 
-    tm.team_id,
-    tm.name as team_name,
-    COUNT(DISTINCT u.user_id) as member_count,
-    COUNT(DISTINCT t.task_id) as total_tasks,
-    SUM(CASE WHEN t.completed = 0 AND t.due_date < date('now') THEN 1 ELSE 0 END) as overdue_tasks,
-    SUM(CASE WHEN t.completed = 0 THEN 1 ELSE 0 END) as open_tasks
-FROM teams tm
-LEFT JOIN team_memberships tmm ON tm.team_id = tmm.team_id
-LEFT JOIN users u ON tmm.user_id = u.user_id
-LEFT JOIN projects p ON tm.team_id = p.team_id
-LEFT JOIN tasks t ON p.project_id = t.project_id
-GROUP BY tm.team_id, tm.name;
