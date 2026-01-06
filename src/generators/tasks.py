@@ -415,6 +415,98 @@ class TaskGenerator:
                 ]
             ),
         )
+        name = name.replace(
+            "[Service]",
+            random.choice(
+                [
+                    "Stripe",
+                    "Twilio",
+                    "Sendgrid",
+                    "AWS S3",
+                    "Redis",
+                    "Elasticsearch",
+                    "Datadog",
+                    "PagerDuty",
+                ]
+            ),
+        )
+        name = name.replace(
+            "[Old Feature]",
+            random.choice(
+                [
+                    "legacy export",
+                    "v1 API endpoints",
+                    "old dashboard",
+                    "deprecated auth flow",
+                    "legacy reports",
+                ]
+            ),
+        )
+        name = name.replace(
+            "[Security Issue]",
+            random.choice(
+                [
+                    "XSS vulnerability in input fields",
+                    "CSRF token validation",
+                    "SQL injection prevention",
+                    "rate limiting bypass",
+                    "session fixation",
+                ]
+            ),
+        )
+        name = name.replace(
+            "[Issue Description]",
+            random.choice(self.BUG_DESCRIPTIONS),
+        )
+        name = name.replace(
+            "[Task Description]",
+            random.choice(
+                [
+                    "clean up unused dependencies",
+                    "migrate to new library version",
+                    "remove deprecated methods",
+                    "consolidate duplicate code",
+                    "improve error messages",
+                ]
+            ),
+        )
+        name = name.replace(
+            "[Area]",
+            random.choice(
+                [
+                    "error handling",
+                    "logging",
+                    "caching",
+                    "validation",
+                    "tests",
+                    "configuration",
+                ]
+            ),
+        )
+        name = name.replace(
+            "[New Tech]",
+            random.choice(
+                [
+                    "TypeScript",
+                    "GraphQL",
+                    "React 18",
+                    "Next.js",
+                    "PostgreSQL",
+                    "Kubernetes",
+                ]
+            ),
+        )
+        name = name.replace(
+            "[Deliverable]",
+            random.choice(
+                [
+                    "final report",
+                    "presentation slides",
+                    "stakeholder demo",
+                    "documentation",
+                ]
+            ),
+        )
 
         return name
 
