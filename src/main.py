@@ -15,6 +15,7 @@ from src.utils import Timer, generate_uuid
 from src.generators.users import UserGenerator, TeamGenerator
 from src.generators.projects import ProjectGenerator
 from src.generators.tasks import TaskGenerator
+from src.generators.attachments import generate_attachments
 
 logging.basicConfig(
     level=logging.INFO,
@@ -65,7 +66,20 @@ class AsanaDataGenerator:
             self._generate_tasks(projects, sections, users, team_memberships, tags)
         )
 
-        # Step 10: Generate custom field values for tasks
+        # Step 10: Generate attachments for tasks
+        all_tasks = tasks + subtasks
+        attachments = generate_attachments(all_tasks, users, self.config)
+        logger.info(f"Generated {len(attachments)} attachments")
+
+        # Step 10a: Generate task followers
+        task_followers = self._generate_task_followers(all_tasks, users)
+        logger.info(f"Generated {len(task_followers)} task followers")
+
+        # Step 10b: Generate task dependencies (only for parent tasks)
+        task_dependencies = self._generate_task_dependencies(tasks)
+        logger.info(f"Generated {len(task_dependencies)} task dependencies")
+
+        # Step 11: Generate custom field values for tasks
         custom_field_values = self._generate_custom_field_values(
             tasks, custom_field_defs, project_cf_links
         )
@@ -87,6 +101,8 @@ class AsanaDataGenerator:
             comments,
             task_stories,
             custom_field_values,
+            attachments,
+            task_followers,
         )
 
         # Step 12: Generate project members
@@ -309,6 +325,84 @@ class AsanaDataGenerator:
         logger.info(f"Generated {len(project_members)} project memberships")
         return project_members
 
+    def _generate_task_followers(self, tasks: list, users: list) -> list:
+        """Generate task follower records.
+
+        ~25% of tasks have 1-5 followers (people interested in the task).
+        """
+        import random
+        from src.utils import generate_uuid
+
+        task_followers = []
+
+        for task in tasks:
+            # 25% of tasks have followers
+            if random.random() > 0.25:
+                continue
+
+            num_followers = random.randint(1, min(5, len(users)))
+            selected_users = random.sample(users, min(num_followers, len(users)))
+
+            # Don't include assignee as follower (they're automatically following)
+            task_created_at = task.get("created_at", datetime.now().isoformat())
+
+            for user in selected_users:
+                if user["user_id"] != task.get("assignee_id"):
+                    task_followers.append({
+                        "follower_id": generate_uuid(),
+                        "task_id": task["task_id"],
+                        "user_id": user["user_id"],
+                        "followed_at": task_created_at,
+                    })
+
+        return task_followers
+
+    def _generate_task_dependencies(self, tasks: list) -> list:
+        """Generate task dependency records.
+
+        ~10% of tasks block another task (dependency relationship).
+        """
+        import random
+        from src.utils import generate_uuid
+        from datetime import datetime
+
+        task_dependencies = []
+
+        # Group tasks by project
+        tasks_by_project = {}
+        for task in tasks:
+            pid = task.get("project_id")
+            if pid:
+                if pid not in tasks_by_project:
+                    tasks_by_project[pid] = []
+                tasks_by_project[pid].append(task)
+
+        for project_id, project_tasks in tasks_by_project.items():
+            if len(project_tasks) < 2:
+                continue
+
+            # 10% of tasks in this project have a dependency
+            num_deps = max(1, int(len(project_tasks) * 0.10))
+
+            for _ in range(num_deps):
+                # Pick two different tasks
+                blocking_task, dependent_task = random.sample(project_tasks, 2)
+
+                # Ensure no duplicate dependencies
+                dep_key = (dependent_task["task_id"], blocking_task["task_id"])
+                existing_keys = {(d["dependent_task_id"], d["blocking_task_id"])
+                                for d in task_dependencies}
+
+                if dep_key not in existing_keys:
+                    task_dependencies.append({
+                        "dependency_id": generate_uuid(),
+                        "dependent_task_id": dependent_task["task_id"],
+                        "blocking_task_id": blocking_task["task_id"],
+                        "created_at": datetime.now().isoformat(),
+                    })
+
+        return task_dependencies
+
     def _generate_custom_field_values(
         self, tasks: list, custom_field_defs: list, project_cf_links: list
     ) -> list:
@@ -412,6 +506,8 @@ class AsanaDataGenerator:
         comments: list,
         task_stories: list,
         custom_field_values: list = None,
+        attachments: list = None,
+        task_followers: list = None,
     ):
         """Insert all generated data using batch operations for performance."""
 
@@ -718,6 +814,68 @@ class AsanaDataGenerator:
                 cfv_data,
             )
 
+        # Insert attachments
+        if attachments:
+            logger.info(f"Inserting {len(attachments)} attachments...")
+            attach_data = [
+                (
+                    a["attachment_id"],
+                    a["task_id"],
+                    a["uploaded_by_id"],
+                    a["name"],
+                    a["file_type"],
+                    a["file_size"],
+                    a["url"],
+                    a["created_at"],
+                )
+                for a in attachments
+            ]
+            self.db.executemany(
+                """INSERT INTO attachments
+                   (attachment_id, task_id, uploaded_by_id, name, file_type,
+                    file_size, url, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                attach_data,
+            )
+
+        # Insert task followers
+        if task_followers:
+            logger.info(f"Inserting {len(task_followers)} task followers...")
+            follower_data = [
+                (
+                    f["follower_id"],
+                    f["task_id"],
+                    f["user_id"],
+                    f["followed_at"],
+                )
+                for f in task_followers
+            ]
+            self.db.executemany(
+                """INSERT INTO task_followers
+                   (follower_id, task_id, user_id, followed_at)
+                   VALUES (?, ?, ?, ?)""",
+                follower_data,
+            )
+
+        # Insert task dependencies
+        if task_dependencies:
+            logger.info(f"Inserting {len(task_dependencies)} task dependencies...")
+            dep_data = [
+                (
+                    d["dependency_id"],
+                    d["dependent_task_id"],
+                    d["blocking_task_id"],
+                    d["created_at"],
+                )
+                for d in task_dependencies
+            ]
+            self.db.executemany(
+                """INSERT INTO task_dependencies
+                   (dependency_id, dependent_task_id, blocking_task_id, created_at)
+                   VALUES (?, ?, ?, ?)""",
+                dep_data,
+            )
+
         logger.info("Data insertion complete!")
 
     def _insert_project_members(self, project_members: list):
@@ -757,6 +915,10 @@ class AsanaDataGenerator:
             "custom_field_definitions",
             "custom_field_values",
             "task_stories",
+            "attachments",
+            "task_followers",
+            "task_dependencies",
+            "project_members",
         ]
 
         logger.info("\n" + "=" * 50)

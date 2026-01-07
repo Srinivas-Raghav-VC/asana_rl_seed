@@ -1,6 +1,7 @@
 """
 User generator for Asana seed data.
 Generates realistic user data with proper demographic distributions.
+Uses US Census Bureau and SSA data for realistic name distributions.
 """
 
 import random
@@ -9,12 +10,18 @@ from datetime import datetime, timedelta
 
 from src.config import DEFAULT_CONFIG, GenerationConfig
 from src.utils import generate_uuid, generate_email, random_date, weighted_choice
+from src.scrapers.census_scraper import CensusScraper
 
 
 class UserGenerator:
-    """Generates realistic user data for B2B SaaS company."""
+    """Generates realistic user data for B2B SaaS company.
 
-    # Based on US Census data and tech industry demographics
+    Uses CensusScraper for frequency-weighted name generation based on:
+    - US Census Bureau surname data (2010)
+    - SSA Baby Names database
+    """
+
+    # Fallback lists (kept for backwards compatibility, but census is preferred)
     FIRST_NAMES = [
         # Common first names (weighted by frequency)
         "James",
@@ -566,6 +573,8 @@ class UserGenerator:
 
     def __init__(self, config: GenerationConfig = DEFAULT_CONFIG):
         self.config = config
+        # Use the census scraper for weighted name generation
+        self.census = CensusScraper()
         self.users: List[Dict] = []
         self._used_emails: set = set()
 
@@ -605,8 +614,9 @@ class UserGenerator:
         job_titles = self.JOB_TITLES.get(department, ["Employee"])
 
         for _ in range(count):
-            first_name = random.choice(self.FIRST_NAMES)
-            last_name = random.choice(self.LAST_NAMES)
+            # Use Census-weighted name generation for realistic demographics
+            first_name = self.census.get_first_name()
+            last_name = self.census.get_surname()
 
             # Determine seniority based on distribution
             seniority = self._get_seniority_for_dept(department)
